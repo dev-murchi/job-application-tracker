@@ -1,7 +1,15 @@
 const { createEnvironmentConfigSource } = require('./adapters/infrastructure/config');
 const fs = require('fs/promises');
-const { createUserSchema, createJobSchema } = require('./models');
-const { createMongoConnectionManager } = require('./database/mongodb/mongo-connection-manager');
+const {
+  createUserSchema,
+  createJobSchema,
+} = require('./adapters/infrastructure/database/mongodb/schemas');
+const {
+  createMongoConnectionManager,
+} = require('./adapters/infrastructure/database/mongodb/mongo-connection-manager');
+const {
+  createBcryptCryptoService,
+} = require('./adapters/infrastructure/crypto/bcrypt-crypto.service');
 
 const rawConfig = createEnvironmentConfigSource().read();
 
@@ -32,11 +40,12 @@ const populateJobs = async () => {
 
   if (!user) {
     loggerService.info('Seed user not found — creating test user', { email: 'test@user.com' });
+    const cryptoService = createBcryptCryptoService();
     // Create a minimal seed user that satisfies the model validators
     user = await User.create({
       name: 'Test User',
       email: 'test@user.com',
-      password: 'TestPass.123',
+      password: await cryptoService.hash('TestPass.123'),
       lastName: 'Seed',
       location: 'Remote',
     });
